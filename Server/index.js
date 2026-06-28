@@ -1,50 +1,86 @@
-const express = require('express');
-const mongoose = require('mongoose');
-const cors = require('cors');
-const TodoModel = require('./Models/Todo');
+require("dotenv").config();
+
+const express = require("express");
+const mongoose = require("mongoose");
+const cors = require("cors");
+const TodoModel = require("./Models/Todo");
 
 const app = express();
+
 app.use(cors());
 app.use(express.json());
 
-mongoose.connect('mongodb+srv://vuk:vuk2005@cluster0.dpydryb.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0/test')
-    .then(() => console.log('MongoDB connected'))
-    .catch(err => console.log('MongoDB connection error:', err));
+// =======================
+// MongoDB Connection
+// =======================
+mongoose
+  .connect(process.env.MONGO_URI)
+  .then(() => console.log("✅ MongoDB Connected Successfully"))
+  .catch((err) => console.log("❌ MongoDB Connection Error:", err));
 
-app.get('/get', (req, res) => {
-    TodoModel.find()
-        .then(result => res.json(result))
-        .catch(err => res.json(err));
+// =======================
+// GET ALL TASKS
+// =======================
+app.get("/get", async (req, res) => {
+  try {
+    const tasks = await TodoModel.find().sort({ createdAt: -1 });
+    res.json(tasks);
+  } catch (err) {
+    res.status(500).json(err);
+  }
 });
 
-app.put('/update/:id', (req, res) => {
-    const { id } = req.params;
-    TodoModel.findByIdAndUpdate({ _id: id }, { done: true })
-        .then(result => res.json(result))
-        .catch(err => res.json(err));
+// =======================
+// ADD TASK
+// =======================
+app.post("/add", async (req, res) => {
+  try {
+    const task = await TodoModel.create(req.body);
+    res.status(201).json(task);
+  } catch (err) {
+    res.status(500).json(err);
+  }
 });
 
-app.delete('/delete/:id', (req, res) => {
-    const { id } = req.params;
-    TodoModel.findByIdAndDelete({ _id: id })
-        .then(result => res.json(result))
-        .catch(err => res.json(err));
+// =======================
+// UPDATE TASK
+// =======================
+app.put("/update/:id", async (req, res) => {
+  try {
+    const updatedTask = await TodoModel.findByIdAndUpdate(
+      req.params.id,
+      req.body,
+      {
+        new: true,
+        runValidators: true,
+      }
+    );
+
+    res.json(updatedTask);
+  } catch (err) {
+    res.status(500).json(err);
+  }
 });
 
-// Corrected endpoint for clearing all todos
-// app.delete('/clear', (req, res) => {
-//     TodoModel.deleteMany({})
-//         .then(result => res.json(result))
-//         .catch(err => res.json(err));
-// });
-
-app.post('/add', (req, res) => {
-    const task = req.body.task;
-    TodoModel.create({ task: task })
-        .then(result => res.json(result))
-        .catch(err => res.json(err));
+// =======================
+// DELETE TASK
+// =======================
+app.delete("/delete/:id", async (req, res) => {
+  try {
+    await TodoModel.findByIdAndDelete(req.params.id);
+    res.json({
+      message: "Task Deleted Successfully",
+    });
+  } catch (err) {
+    res.status(500).json(err);
+  }
 });
 
-app.listen(3001, () => {
-    console.log("Server is running");
+// =======================
+// SERVER
+// =======================
+const PORT = process.env.PORT || 3001;
+
+app.listen(PORT, () => {
+  console.log(`🚀 Server running on port ${PORT}`);
 });

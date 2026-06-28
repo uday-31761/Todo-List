@@ -1,64 +1,138 @@
-import React, { useState, useEffect } from 'react';
-import axios from 'axios';
+import React, { useState } from "react";
+import axios from "axios";
 
-function Create() {
-    const [task, setTask] = useState('');
-    const [message, setMessage] = useState('');
-    const [isSuccess, setIsSuccess] = useState(false);
-    const [tasks, setTasks] = useState([]);
+function Create({ fetchTasks }) {
+  const [formData, setFormData] = useState({
+    title: "",
+    description: "",
+    status: "Pending",
+    priority: "Medium",
+    dueDate: "",
+  });
 
-    useEffect(() => {
-        fetchTasks(); // Fetch tasks when component mounts
-    }, []);
+  const [message, setMessage] = useState("");
+  const [isSuccess, setIsSuccess] = useState(false);
 
-    const fetchTasks = () => {
-        axios.get('http://localhost:3001/tasks')
-            .then(response => {
-                setTasks(response.data);
-            })
-            .catch(err => console.log(err));
-    };
+  const handleChange = (e) => {
+    setFormData({
+      ...formData,
+      [e.target.name]: e.target.value,
+    });
+  };
 
-    const handleAdd = () => {
-        if (!task) {
-            setMessage('Enter text to add');
-            setIsSuccess(false);
-            return;
-        }
+  const handleAdd = async (e) => {
+    e.preventDefault();
 
-        axios.post('http://localhost:3001/add', { task: task })
-            .then(result => {
-                setMessage('Successfully added');
-                setIsSuccess(true);
-                setTask('');
-                fetchTasks(); // Update tasks after adding a new task
-            })
-            .catch(err => console.log(err));
-    };
+    if (
+      !formData.title ||
+      !formData.description ||
+      !formData.dueDate
+    ) {
+      setMessage("Please fill all required fields.");
+      setIsSuccess(false);
+      return;
+    }
 
-    return (
-        <div className='create_force'>
-            <input
-                type='text' placeholder='Enter Task' value={task} onChange={(e) => setTask(e.target.value)} className='input-box'
-            />
-            &nbsp;
-            <button type='button' onClick={handleAdd} className='add-button'>
-                Add
-            </button>
-            {message && (
-                <div className={`popup-message ${isSuccess ? 'success' : 'error'}`}>
-                    {message}
-                </div>
-            )}
+    try {
+      await axios.post(
+        "http://localhost:3001/add",
+        formData
+      );
 
-            {/* Display the tasks */}
-            <ul>
-                {tasks.map(task => (
-                    <li key={task.id}>{task.name}</li>
-                ))}
-            </ul>
+      setMessage("Task Added Successfully!");
+      setIsSuccess(true);
+
+      setFormData({
+        title: "",
+        description: "",
+        status: "Pending",
+        priority: "Medium",
+        dueDate: "",
+      });
+
+      fetchTasks();
+    } catch (err) {
+      console.log(err);
+      setMessage("Something went wrong!");
+      setIsSuccess(false);
+    }
+  };
+
+  return (
+    <div className="create-container">
+      <h2>Create New Task</h2>
+
+      <form onSubmit={handleAdd}>
+
+        <label>Task Title</label>
+
+        <input
+          type="text"
+          name="title"
+          placeholder="Task Title"
+          value={formData.title}
+          onChange={handleChange}
+        />
+
+        <label>Task Description</label>
+
+        <textarea
+          name="description"
+          placeholder="Task Description"
+          value={formData.description}
+          onChange={handleChange}
+        />
+
+        <div className="row">
+
+          <select
+            name="status"
+            value={formData.status}
+            onChange={handleChange}
+          >
+            <option>Pending</option>
+            <option>In Progress</option>
+            <option>Completed</option>
+          </select>
+
+          <select
+            name="priority"
+            value={formData.priority}
+            onChange={handleChange}
+          >
+            <option>Low</option>
+            <option>Medium</option>
+            <option>High</option>
+          </select>
+
         </div>
-    );
+
+        <label>Due Date</label>
+
+        <input
+          type="datetime-local"
+          name="dueDate"
+          value={formData.dueDate}
+          onChange={handleChange}
+        />
+
+        <button type="submit">
+          Add Task
+        </button>
+
+      </form>
+
+      {message && (
+        <div
+          className={`popup-message ${
+            isSuccess ? "success" : "error"
+          }`}
+        >
+          {message}
+        </div>
+      )}
+    </div>
+  );
 }
 
 export default Create;
